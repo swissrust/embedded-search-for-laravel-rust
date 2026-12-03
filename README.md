@@ -6,13 +6,24 @@
 
 A search engine inside your [Laravel for Rust](https://laravel.com/rust) application. It is an engine for the framework's own [search](https://github.com/laravel/rust-framework/blob/0.x/docs/search.md): typo-tolerant, ranked by relevance, and with nothing to install, run, or pay for next to your application.
 
+A visitor types `carbonra` into the search box of your cookbook. The framework's `database` engine finds nothing, because SQL compares the letters as they are. A search service finds the recipe, but it is a server to run or a subscription to pay. This engine finds it, and it is one line in `.env`:
+
 ```ini
 SEARCH_ENGINE=embedded
 ```
 
 ```rust
-Post::search("carbonra").get().await?; // finds the post about carbonara
+let recipes = Recipe::search("carbonra").get().await?;
+// 1. "Carbonara at home"        the word is in the title, which has weight = 3
+// 2. "Zürcher Geschnetzeltes"   the word is in the body: "served where others serve carbonara"
+
+Recipe::search("zurcher").get().await?; // "Zürcher Geschnetzeltes", without the accent
+Recipe::search("sourd").get().await?;   // "Sourdough bread", while the word is still typed
 ```
+
+Your models, their `#[search]` marks, and your searches stay as they are. The index is a directory in `storage`, and it follows every `create!`, `update!`, and `delete`.
+
+It is for an application on one server that searches text. With several application servers, or to search by meaning, use an engine that is a service: see [What it doesn't do](#what-it-doesnt-do).
 
 - [Why](#why)
 - [Installation](#installation)
@@ -50,7 +61,7 @@ What you get:
 - **Nothing to operate.** No container, no port to firewall, no API key to rotate, no second thing to monitor, back up, or upgrade. The index is a directory.
 - **Search people expect.** Typos, word starts, accents, and the forms of a word in 18 languages. The best match comes first, and a match in a field you gave more weight counts more.
 - **The same on every database.** SQLite searches as well as PostgreSQL, because the database isn't asked.
-- **Fast.** A search of 100,000 documents takes one to four milliseconds, measured [below](#speed). There is no request to another server in it.
+- **Fast.** A search of 100,000 documents by relevance takes one to four milliseconds, measured [below](#speed). There is no request to another server in it.
 - **Read your writes.** When `create!` or `update!` returns, the model is found. The web server, the queue worker, and the command line share one index and see each other's writes.
 - **Your data stays with you.** Nothing leaves the server.
 - **Small.** The index of those 100,000 documents takes 7.6 MiB. It holds what is needed to find a document, not the document.
@@ -157,7 +168,18 @@ let quick = Recipe::search("pasta")
 
 - Filters take `eq`, `ne`, `lt`, `le`, `gt`, `ge`, `is_in`, and `is_not_in`, on fields marked `filterable` and on the key.
 - A field without a value is handled as in SQL: it passes `eq(None)`, and it is neither equal nor unequal to a value, so `ne(5)` leaves it out.
-- Without an order, results come by relevance. With one, a field without a value comes before every value.
+- Without an order, results come by relevance. With one, a field without a value counts as less than every value: first with `asc()`, last with `desc()`.
+
+The examples below use four recipes: carbonara (25 minutes), Zürcher Geschnetzeltes (40), sourdough bread (1440), and pasta salad (15). Blank terms and a filter list by the filter alone:
+
+```rust
+let quick = Recipe::search("")
+    .filter(Recipe::minutes.le(40))
+    .order_by(Recipe::minutes.asc())
+    .keys()
+    .await?;
+// [4, 1, 2]: the pasta salad (15), the carbonara (25), the Geschnetzeltes (40)
+```
 
 ## Options and scores
 
@@ -177,12 +199,18 @@ let exact = Recipe::search(terms)
 | `typos` | `EMBEDDED_SEARCH_TYPOS` | Whether a word matches words a typo away |
 | `prefix` | `true` | Whether the last word matches as the start of a word |
 
-`raw()` returns what the engine found instead of the models, with each hit's score:
+`raw()` returns what the engine found instead of the models, with each hit's score. With the same four recipes, the carbonara has the word in its title and the Geschnetzeltes in its body:
 
 ```rust
 let found = Recipe::search("carbonara").raw().await?;
-// { "hits": [{ "key": 1, "score": 5.94 }, { "key": 2, "score": 1.71 }], "total": 2, "microseconds": 840 }
+// {
+//   "hits": [{ "key": 1, "score": 14.035465240478516 }, { "key": 2, "score": 4.613510608673096 }],
+//   "total": 2,
+//   "microseconds": 1880
+// }
 ```
+
+`microseconds` is how long the search took.
 
 ## Languages
 
@@ -225,17 +253,17 @@ Changing only a `weight` needs nothing.
 
 ## Speed
 
-Measured on an Apple M-series laptop with 100,000 documents of about 60 words each, in a release build. The texts are drawn from only 40 different words, so every search matches tens of thousands of documents, which is harder than real text:
+Measured in December 2026 on a laptop with an Apple M4 Pro, with 100,000 documents of about 60 words each, in a release build. Each search ran 200 times. The texts are drawn from only 40 different words, so every search matches tens of thousands of documents, which is harder than real text:
 
 | | Median | 95th percentile |
 | --- | --- | --- |
-| Two words, the best 15 | 2.9 ms | 3.5 ms |
-| Two words with typos, the best 15 | 2.0 ms | 2.0 ms |
-| A word being typed, the best 15 | 0.9 ms | 0.9 ms |
-| Two words, filtered, the best 15 | 3.5 ms | 3.6 ms |
-| Two words, ordered by a field, the first 15 | 10.0 ms | 10.2 ms |
+| Two words, the best 15 | 2.9 ms | 3.4 ms |
+| Two words with typos, the best 15 | 2.0 ms | 2.2 ms |
+| A word being typed, the best 15 | 0.9 ms | 1.0 ms |
+| Two words, filtered, the best 15 | 3.5 ms | 3.8 ms |
+| Two words, ordered by a field, the first 15 | 10.3 ms | 11.1 ms |
 
-Importing the 100,000 documents took 10 seconds, the index takes 7.6 MiB, and one saved model was on disk and searchable after 67 ms.
+Importing the 100,000 documents took 10 seconds, the index takes 7.6 MiB, and one saved model was on disk and searchable after 76 ms.
 
 Measure on your machine with `cargo test --release speed -- --ignored --nocapture` in this repository.
 
@@ -250,7 +278,39 @@ Measure on your machine with `cargo test --release speed -- --ignored --nocaptur
 
 The framework's own settings work as with every engine: `SEARCH_PREFIX` names the indexes, and `SEARCH_QUEUE` syncs from the queue.
 
-In tests, keep `SEARCH_ENGINE=database` or `discard`, as the framework sets it. To test what only this engine does, such as typos, give the test application its own directory with `EMBEDDED_SEARCH_PATH`.
+In tests, keep `SEARCH_ENGINE=database` or `discard`, as the framework sets it. To test what only this engine does, such as typos, give the test application the engine and a directory of its own with `EMBEDDED_SEARCH_PATH`, so a test never writes the indexes you develop with:
+
+```rust
+use app::models::Recipe;
+use laravel::model::create;
+use laravel::testing::prelude::*;
+
+fn on_the_embedded_engine() -> Application {
+    app::testing::configure()
+        .with_envs([
+            ("SEARCH_ENGINE", "embedded"),
+            ("EMBEDDED_SEARCH_PATH", concat!(env!("CARGO_TARGET_TMPDIR"), "/search")),
+        ])
+        .create()
+}
+
+#[laravel::test(app = on_the_embedded_engine)]
+async fn a_typo_still_finds_the_recipe(_app: Application) -> laravel::Result<()> {
+    let recipe = create!(Recipe {
+        title: "Carbonara at home",
+        body: "Pasta with eggs and cheese.",
+        published: true,
+        minutes: 25
+    })
+    .await?;
+
+    assert_eq!(Recipe::search("carbonra").keys().await?, [recipe.id]);
+
+    Ok(())
+}
+```
+
+`CARGO_TARGET_TMPDIR` is set for integration tests, the files in `tests/`. Tests that share a directory share its indexes, so give each test application its own when they run side by side.
 
 ## Commands and agents
 
@@ -261,6 +321,24 @@ The framework's commands work with this engine: `search:import`, `search:flush`,
 | `laravel embedded-search:status` | Lists the indexes: their documents, segments, and size on disk |
 | `embedded_search::indexes().await` | The same, in code |
 | `embedded_search_indexes` | The same, as a tool for AI agents through [MCP for Laravel Rust](https://crates.io/crates/mcp-for-laravel-rust) |
+
+After `laravel search:import Recipe` with the four recipes, `laravel embedded-search:status` prints:
+
+```text
+┌─────────┬───────────┬──────────┬─────────┐
+│ Index   ┆ Documents ┆ Segments ┆ Size    │
+╞═════════╪═══════════╪══════════╪═════════╡
+│ recipes ┆ 4         ┆ 1        ┆ 4.1 KiB │
+└─────────┴───────────┴──────────┴─────────┘
+```
+
+The tool answers with the same numbers, the size in bytes:
+
+```json
+{ "indexes": [{ "name": "recipes", "documents": 4, "segments": 1, "bytes": 4195 }] }
+```
+
+Zero documents, or no index at all, after you made a model searchable means `search:import` hasn't run.
 
 A caller with a token of its own (`MCP_TOKENS`) needs an ability for these tools: `search.read` for `embedded_search_indexes`. The owner of `MCP_TOKEN` and `mcp:serve` at the terminal may call them all.
 
