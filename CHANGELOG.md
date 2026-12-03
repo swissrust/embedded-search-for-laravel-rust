@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0
+
+- The tools for agents need an ability from callers with a token of their own: `search.read` for `embedded_search_indexes`. Nothing changes for `MCP_TOKEN` and for `mcp:serve`.
+- Needs MCP for Laravel Rust 1.2.
+
 ## 0.1.0
 
 - The `embedded` engine for Laravel's search: `SEARCH_ENGINE=embedded` searches every searchable model inside the application, with indexes in `storage/search`.

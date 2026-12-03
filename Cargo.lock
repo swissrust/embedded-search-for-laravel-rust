@@ -885,7 +885,7 @@ checksum = "5ab6bbd053d3cdc62ba3de82aae11530a97bbd5b3a572fbdbcd0f0e545e3ff21"
 
 [[package]]
 name = "embedded-search-for-laravel-rust"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "laravel-rust",
  "mcp-for-laravel-rust",
@@ -2527,13 +2527,14 @@ checksum = "4facc753ae494aeb6e3c22f839b158aebd4f9270f55cd3c79906c45476c47ab4"
 
 [[package]]
 name = "mcp-for-laravel-rust"
-version = "1.1.1"
+version = "1.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5bd63986cb50e156460356e7fcf6b0cb770840525fad8c097ded034982b59cbb"
+checksum = "cfa03a402edff6796fd242227438fca3d5b297f618c18fbb3f1a8520f9433c94"
 dependencies = [
  "laravel-rust",
  "serde",
  "serde_json",
+ "sha2",
  "tokio",
  "tracing",
 ]

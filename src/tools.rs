@@ -11,6 +11,7 @@ pub(crate) fn register() {
              size on disk. Use it to check whether an index is filled, such as after `search:import`.",
         )
         .closed_world()
+        .requires("search.read")
         .handle(|_| async {
             let indexes = crate::indexes().await.map_err(|error| error.to_string())?;
 

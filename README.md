@@ -262,6 +262,8 @@ The framework's commands work with this engine: `search:import`, `search:flush`,
 | `embedded_search::indexes().await` | The same, in code |
 | `embedded_search_indexes` | The same, as a tool for AI agents through [MCP for Laravel Rust](https://crates.io/crates/mcp-for-laravel-rust) |
 
+A caller with a token of its own (`MCP_TOKENS`) needs an ability for these tools: `search.read` for `embedded_search_indexes`. The owner of `MCP_TOKEN` and `mcp:serve` at the terminal may call them all.
+
 The package ships an [agent skill](https://agentskills.io), which `laravel mcp:install` writes to `.agents/skills`.
 
 ## What it doesn't do
