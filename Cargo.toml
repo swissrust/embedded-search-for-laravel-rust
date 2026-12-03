@@ -1,0 +1,36 @@
+[package]
+name = "embedded-search-for-laravel-rust"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+description = "A search engine inside your Laravel for Rust application: typo-tolerant, ranked full-text search for the framework's search, with no service to run."
+license = "MIT"
+repository = "https://github.com/swissrust/embedded-search-for-laravel-rust"
+homepage = "https://crates.io/crates/embedded-search-for-laravel-rust"
+readme = "README.md"
+keywords = ["laravel", "search", "full-text", "tantivy", "typo-tolerant"]
+categories = ["web-programming", "text-processing", "database-implementations"]
+include = ["src/**", "skills/**", "Cargo.toml", "README.md", "LICENSE.md", "CHANGELOG.md"]
+
+[lib]
+name = "embedded_search"
+
+[package.metadata.docs.rs]
+features = ["docs-rs"]
+
+[features]
+# The framework's search needs a database driver to build. Your application chooses one; this
+# one is only for building the documentation.
+docs-rs = ["laravel-rust/database-sqlite"]
+
+[dependencies]
+laravel-rust = { version = "0.1", default-features = false, features = ["search"] }
+mcp-for-laravel-rust = "1.1.1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tantivy = "0.27"
+tokio = { version = "1", features = ["rt", "sync"] }
+tracing = "0.1"
+
+[dev-dependencies]
+laravel-rust = { version = "0.1", default-features = false, features = ["search", "database-sqlite"] }
