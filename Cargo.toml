@@ -1,6 +1,6 @@
 [package]
 name = "embedded-search-for-laravel-rust"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2024"
 rust-version = "1.99"
 description = "A search engine inside your Laravel for Rust application: typo-tolerant, ranked full-text search for the framework's search, with no service to run."
@@ -24,8 +24,8 @@ features = ["docs-rs"]
 docs-rs = ["laravel-rust/database-sqlite"]
 
 [dependencies]
-laravel-rust = { version = "0.1", default-features = false, features = ["search"] }
-mcp-for-laravel-rust = "1.2.0"
+laravel-rust = { version = "0.2", default-features = false, features = ["search"] }
+mcp-for-laravel-rust = "2.0.0"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tantivy = "0.27"
@@ -33,4 +33,4 @@ tokio = { version = "1", features = ["rt", "sync"] }
 tracing = "0.1"
 
 [dev-dependencies]
-laravel-rust = { version = "0.1", default-features = false, features = ["search", "database-sqlite"] }
+laravel-rust = { version = "0.2", default-features = false, features = ["search", "database-sqlite"] }

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0
+
+- Needs Laravel for Rust 0.2 and MCP for Laravel Rust 2. An application on Laravel for Rust 0.1 stays on version 0.2 of this package. Nothing else changes: no code or configuration of an application needs to be touched for this package.
+
 ## 0.2.0
 
 - The tools for agents need an ability from callers with a token of their own: `search.read` for `embedded_search_indexes`. Nothing changes for `MCP_TOKEN` and for `mcp:serve`.
